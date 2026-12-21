@@ -13,7 +13,8 @@
 *.sql
 *.dump
 *.bak
-media/
+/backend/media/
+/media/
 backup/
 backups/
 **/storage/**

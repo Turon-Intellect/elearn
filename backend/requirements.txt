@@ -53,3 +53,5 @@ psycopg2-binary
 whitenoise
 webauthn==3.0.1
 cryptography==51.0.1
+python-docx==1.2.0
+lxml==6.1.3

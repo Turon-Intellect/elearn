@@ -16,6 +16,8 @@ Asl backend va frontend papkalari ko'chirilmagan yoki qayta nomlanmagan.
 - Ichki IPv4 manzillari hujjat namunalari uchun ajratilgan manzil bilan almashtirildi.
 - FaceID model vaznlari Git'ga qo'shilmaydi; ularni tayyorlash buyrug'i va litsenziyalar saqlandi.
 - Ichki `backend/storage` ham to'liq ignore qilinadi; faqat bo'sh `.gitkeep` fayliga ruxsat berilgan.
+- Runtime media qoidasi faqat backend/root media papkalariga bog'langan;
+  frontenddagi `Media` komponenti ham Git manifestiga kirishi tekshirildi.
 - GitHub Actions tashqi amallari tekshirilgan commit SHA qiymatlariga mahkamlandi; workflow huquqi `contents: read` bilan cheklangan.
 - Portret fixture tarqatilmaydi; ikki haqiqiy rasmga bog'liq test buning uchun ochiq skip qiladi.
 
@@ -46,8 +48,14 @@ to'plami ishlatiladi.
 - 3 ta PDF hujjatning jami 4 sahifasi ochildi, render qilindi va ko'rib chiqildi.
 - Yuklash manifesti maxfiy fayl yo'llari, ma'lum token/kalit formatlari,
   ichki manzillar va asl lokal konfiguratsiyadagi maxfiy qiymatlar bilan tekshirildi:
-  402 ta Git faylida bloklovchi topilma yo'q. Ikki `example.org` credential URL'i
+  403 ta Git faylida bloklovchi topilma yo'q. Ikki `example.org` credential URL'i
   xavfli havolalarni rad etishni tekshiradigan sun'iy test fixturelari sifatida ko'rib chiqildi.
+
+Toza Linux muhitidagi birinchi CI ishga tushishi Word hisobot moduli uchun
+yetishmayotgan `python-docx` bog'liqligini aniqladi. Ishlaydigan lokal muhitdagi
+`python-docx==1.2.0`, bevosita import qilinadigan `lxml==6.1.3` va testdagi
+`cbor2==6.3.0` talablar ro'yxatiga qo'shildi. Frontendning `Media` komponenti
+ignore qoidasi ostida qolmasligi ham tuzatildi.
 
 Eski `main_video.tests.SectionOneApiTests` fixturelari kurs auditoriyasiga
 biriktirishni yaratmagani uchun keng legacy to'plamda 404 holatlari mavjud.
