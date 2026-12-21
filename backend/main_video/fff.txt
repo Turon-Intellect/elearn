@@ -1,0 +1,1879 @@
+5. Frontend uchun umumiy texnik qoidalar
+5.1 Headerlar
+
+Har bir protected request uchun:
+
+Authorization: Bearer <token>
+Content-Type: application/json
+5.2 JSON yuboring, form-data emas
+
+Ayniqsa grant endpointida bu juda muhim.
+
+Masalan:
+
+is_enabled: false ni string qilib yubormang
+
+max_attempts: null ni "null" string qilib yubormang
+
+To‘g‘ri:
+
+{
+  "is_enabled": false,
+  "max_attempts": null
+}
+
+Noto‘g‘ri:
+
+{
+  "is_enabled": "false",
+  "max_attempts": "null"
+}
+5.3 start GET bo‘lsa ham side-effect bor
+
+GET /start/ session yaratishi mumkin.
+
+Shuning uchun:
+
+start ni hoverda chaqirmang
+
+prefetch qilib yubormang
+
+faqat user haqiqatan Start bosganda chaqiring
+
+6. Frontend uchun asosiy response shape
+6.1 Quiz object
+
+GET /category-quizzes/ va GET /category-quizzes/{id}/ da keladi.
+
+{
+  "id": 12,
+  "title": "Algebra Quiz",
+  "category": {
+    "id": 3,
+    "title": "Algebra"
+  },
+  "teacher": {
+    "id": 8,
+    "hemis_id": "T12345",
+    "first_name": "Ali",
+    "last_name": "Valiyev",
+    "role": "teacher"
+  },
+  "is_blocked": false,
+  "access_mode": "selected",
+  "available_from": "2026-03-01T09:00:00Z",
+  "available_until": "2026-03-02T09:00:00Z",
+  "pass_percent": 60,
+  "time_limit_minutes": 20,
+  "questions_count": 10,
+  "attempts_used": 0,
+  "max_attempts": 2,
+  "remaining_attempts": 2,
+  "can_start": true,
+  "blocked_reason": null,
+  "created_at": "2026-02-28T10:00:00Z",
+  "updated_at": "2026-02-28T10:10:00Z"
+}
+Frontend uchun ma’nosi
+
+can_start → Start tugmasi yoqiladimi
+
+blocked_reason → start bo‘lmasa sababi
+
+remaining_attempts → nechta urinish qoldi
+
+questions_count → konfiguratsiya bo‘yicha son
+
+real ishlashda start response ichidagi questions.length ga ko‘proq tayanish kerak
+
+6.2 Studentga keladigan question shape
+
+GET /category-quizzes/{id}/start/ dan keladi.
+
+{
+  "id": 101,
+  "question": "2 + 2 nechchi?",
+  "options": [
+    { "value": "1", "text": "3" },
+    { "value": "2", "text": "4" },
+    { "value": "3", "text": "5" },
+    { "value": "4", "text": "6" }
+  ]
+}
+
+Muhim:
+
+correct_answer studentga kelmaydi
+
+frontend faqat options[].value ni submit qiladi
+
+6.3 Attempt object
+
+Submitdan keyin yoki attempts listlarda keladi.
+
+{
+  "id": 55,
+  "user": {
+    "id": 17,
+    "hemis_id": "S123",
+    "first_name": "Ahmad",
+    "last_name": "Karimov",
+    "group": {
+      "id": 5,
+      "name": "101-guruh"
+    }
+  },
+  "total_questions": 10,
+  "correct_answers": 8,
+  "percent": 80.0,
+  "is_passed": true,
+  "time_exceeded": false,
+  "started_at": "2026-03-01T09:00:00Z",
+  "finished_at": "2026-03-01T09:15:20Z",
+  "created_at": "2026-03-01T09:15:20Z"
+}
+7. Student flow — boshidan oxirigacha
+
+Endi eng muhim qism: student testni qanday ishlatadi.
+
+7.1 Quiz list olish
+API
+GET /category-quizzes/
+Kim chaqiradi
+
+student
+
+teacher
+
+admin
+
+Student uchun backend nima qiladi
+
+Studentga faqat ruxsat berilgan quizlarni qaytaradi.
+
+Student listda ko‘rishi mumkin:
+
+public quizlar
+
+yoki enabled grantli quizlar
+
+Student listda ko‘rmasligi mumkin:
+
+selected bo‘lib grant yo‘q bo‘lsa
+
+explicit deny grant bo‘lsa
+
+Response
+[
+  {
+    "id": 12,
+    "title": "Algebra Quiz",
+    "category": { "id": 3, "title": "Algebra" },
+    "teacher": {
+      "id": 8,
+      "hemis_id": "T12345",
+      "first_name": "Ali",
+      "last_name": "Valiyev",
+      "role": "teacher"
+    },
+    "is_blocked": false,
+    "access_mode": "public",
+    "available_from": null,
+    "available_until": null,
+    "pass_percent": 60,
+    "time_limit_minutes": 20,
+    "questions_count": 10,
+    "attempts_used": 0,
+    "max_attempts": 1,
+    "remaining_attempts": 1,
+    "can_start": true,
+    "blocked_reason": null,
+    "created_at": "2026-02-28T10:00:00Z",
+    "updated_at": "2026-02-28T10:10:00Z"
+  }
+]
+Frontend nima qiladi
+
+Har cardda quyidagilarni ko‘rsatadi:
+
+title
+
+category
+
+teacher
+
+pass percent
+
+time limit
+
+questions count
+
+remaining attempts
+
+available_from / available_until
+
+Start button
+
+Button qoidasi
+
+can_start=true → button active
+
+can_start=false → button disabled
+
+blocked_reason → sababi ko‘rsatiladi
+
+Masalan:
+
+Quiz hali ochilmagan
+
+Quiz muddati tugagan
+
+Urinish limiti tugagan
+
+Sizga bu quiz ruxsat etilmagan
+
+Quiz global bloklangan
+
+7.2 Quiz detail olish
+API
+GET /category-quizzes/{id}/
+
+Bu listdagi bitta quizni alohida ochish uchun.
+
+Response
+
+Listdagi item bilan deyarli bir xil.
+
+Frontend ishlatishi
+
+Masalan:
+
+intro page
+
+quiz info page
+
+start bosishdan oldingi sahifa
+
+7.3 Start qilish
+API
+GET /category-quizzes/{id}/start/
+Nima qiladi
+
+Backend:
+
+can_start tekshiradi
+
+active session bor-yo‘qligini tekshiradi
+
+active session bo‘lsa shuni qaytaradi
+
+bo‘lmasa yangi session yaratadi
+
+random savollar tanlaydi
+
+savollarni studentga yuboradi
+
+Muhim
+
+Bu endpoint:
+
+GET
+
+lekin state yaratadi
+
+session yaratishi mumkin
+
+Shuning uchun faqat Start tugmasida chaqirilsin.
+
+Success response
+{
+  "quiz": {
+    "id": 12,
+    "title": "Algebra Quiz",
+    "pass_percent": 60,
+    "time_limit_minutes": 20,
+    "questions_count": 10
+  },
+  "session": {
+    "started_at": "2026-03-01T09:00:00Z"
+  },
+  "questions": [
+    {
+      "id": 101,
+      "question": "2 + 2 nechchi?",
+      "options": [
+        { "value": "1", "text": "3" },
+        { "value": "2", "text": "4" },
+        { "value": "3", "text": "5" },
+        { "value": "4", "text": "6" }
+      ]
+    },
+    {
+      "id": 102,
+      "question": "3 + 5 nechchi?",
+      "options": [
+        { "value": "1", "text": "7" },
+        { "value": "2", "text": "8" },
+        { "value": "3", "text": "9" },
+        { "value": "4", "text": "10" }
+      ]
+    }
+  ]
+}
+Start 403 bo‘lishi mumkin
+
+Masalan:
+
+{
+  "success": false,
+  "reason": "Urinish limiti tugagan.",
+  "max_attempts": 1,
+  "attempts_used": 1
+}
+
+Yoki:
+
+{
+  "success": false,
+  "reason": "Quiz hali ochilmagan.",
+  "available_from": "2026-03-10T09:00:00Z",
+  "available_until": "2026-03-11T09:00:00Z"
+}
+
+Yoki:
+
+{
+  "success": false,
+  "reason": "Sizga bu quiz ruxsat etilmagan."
+}
+Frontend start sahifasida nima qiladi
+
+start response kelgach:
+
+questions ni ekranga chizadi
+
+session.started_at ni saqlaydi
+
+quiz.time_limit_minutes ni oladi
+
+timer boshlaydi
+
+javob state ochadi
+
+Masalan local state:
+
+{
+  "quizId": 12,
+  "startedAt": "2026-03-01T09:00:00Z",
+  "timeLimitMinutes": 20,
+  "answers": {
+    "101": "2",
+    "102": "4"
+  }
+}
+Juda muhim: refresh bo‘lsa nima bo‘ladi
+
+Backend faqat session savollarini saqlaydi.
+Backend userning tanlagan variantlarini session davomida saqlamaydi.
+
+Demak:
+
+refresh bo‘lsa
+
+siz yana start ni chaqirasiz
+
+savollar qaytadi
+
+lekin javoblar backenddan qaytmaydi
+
+Shuning uchun frontend:
+
+localStorage
+
+sessionStorage
+
+redux persist
+
+yoki boshqa local state storage
+
+orqali tanlangan answerlarni saqlashi kerak.
+
+Aks holda:
+
+savollar qaytadi
+
+lekin user belgilagan javoblar yo‘qoladi
+
+Timer qoidasi
+
+Timerni page load bo‘yicha emas, session.started_at bo‘yicha hisoblang.
+
+To‘g‘ri formula:
+
+endTime = new Date(started_at) + time_limit_minutes
+remaining = endTime - hozirgi_vaqt
+
+Nega?
+Chunki:
+
+user refresh qilishi mumkin
+
+active session qaytadi
+
+timer oldingi startdan davom etishi kerak
+
+Yana bir muhim nuance
+
+Backend start paytida session time limiti tugaganini tekshirmaydi.
+U submit vaqtida tekshiradi.
+
+Demak:
+
+session ochilgan
+
+20 minut o‘tib ketgan
+
+user yana start endpointni urdi
+
+active session qaytishi mumkin
+
+Shuning uchun frontend:
+
+timer 0 bo‘lsa savollarni lock qilishi
+
+yoki auto-submit qilishi
+
+yoki “vaqt tugadi” deb submitga olib borishi kerak
+
+7.4 Submit qilish
+API
+POST /category-quizzes/{id}/submit/
+Request body
+{
+  "answers": [
+    { "question_id": 101, "answer": "2" },
+    { "question_id": 102, "answer": "4" },
+    { "question_id": 103, "answer": "1" }
+  ]
+}
+Qoidalar
+
+answers bo‘sh bo‘lmasligi kerak
+
+har itemda question_id va answer bo‘lishi kerak
+
+answer faqat "1", "2", "3", "4"
+
+bir question ikki marta yuborilmasligi kerak
+
+Muhim
+
+Order muhim emas.
+Backend question_id bo‘yicha map qiladi.
+
+Submit success response
+{
+  "success": true,
+  "attempt": {
+    "id": 55,
+    "user": {
+      "id": 17,
+      "hemis_id": "S123",
+      "first_name": "Ahmad",
+      "last_name": "Karimov",
+      "group": {
+        "id": 5,
+        "name": "101-guruh"
+      }
+    },
+    "total_questions": 10,
+    "correct_answers": 8,
+    "percent": 80.0,
+    "is_passed": true,
+    "time_exceeded": false,
+    "started_at": "2026-03-01T09:00:00Z",
+    "finished_at": "2026-03-01T09:15:20Z",
+    "created_at": "2026-03-01T09:15:20Z"
+  },
+  "best_percent": 80.0,
+  "remaining_attempts": 1
+}
+Frontend nima qiladi
+
+Natija sahifasida ko‘rsatadi:
+
+percent
+
+correct_answers / total_questions
+
+pass/fail
+
+time_exceeded
+
+best_percent
+
+remaining_attempts
+
+Submit 400 bo‘lishi mumkin
+A) Active session yo‘q
+{
+  "success": false,
+  "reason": "Active session yo‘q. start qiling."
+}
+B) Cheat bo‘ldi
+
+Sessionda bo‘lmagan savol yuborildi:
+
+{
+  "success": false,
+  "reason": "Sessionga kirmaydigan savol yuborilgan (cheat)."
+}
+C) Validation xato
+{
+  "non_field_errors": [
+    "Bir savolga 2 marta javob yuborilgan"
+  ]
+}
+
+Yoki:
+
+{
+  "non_field_errors": [
+    "answer faqat 1..4 bo‘lishi kerak"
+  ]
+}
+D) Savollar o‘zgargan
+{
+  "success": false,
+  "reason": "Savollar yangilangan. Quizni qayta start qiling."
+}
+
+Bu 409 qaytadi.
+
+Frontend:
+
+local state tozalaydi
+
+userga restart qiladi
+
+Submit 403 bo‘lishi mumkin
+
+Masalan:
+
+{
+  "success": false,
+  "reason": "Urinish limiti tugagan."
+}
+Muhim: to‘liq answer yuborish shart emas
+
+Backend barcha savolga javob yuborishni majbur qilmaydi.
+
+Demak:
+
+user 10 ta savoldan 6 tasiga javob berib submit qilsa
+
+qolgan 4 tasi avtomatik noto‘g‘ri bo‘ladi
+
+Shuning uchun frontend:
+
+submitdan oldin “Hamma savollarga javob berildimi?” check qilgani yaxshi
+
+lekin baribir partial submit texnik jihatdan mumkin
+
+7.5 My attempts
+API
+GET /category-quizzes/{id}/my_attempts/
+Response
+{
+  "quiz_id": 12,
+  "attempts_count": 2,
+  "attempts": [
+    {
+      "id": 55,
+      "user": {
+        "id": 17,
+        "hemis_id": "S123",
+        "first_name": "Ahmad",
+        "last_name": "Karimov",
+        "group": {
+          "id": 5,
+          "name": "101-guruh"
+        }
+      },
+      "total_questions": 10,
+      "correct_answers": 8,
+      "percent": 80.0,
+      "is_passed": true,
+      "time_exceeded": false,
+      "started_at": "2026-03-01T09:00:00Z",
+      "finished_at": "2026-03-01T09:15:20Z",
+      "created_at": "2026-03-01T09:15:20Z"
+    }
+  ]
+}
+Frontend nima qiladi
+
+history page
+
+previous attempts list
+
+best natija
+
+pass/fail badge
+
+8. Teacher/Admin flow — boshidan oxirigacha
+
+Endi management qismi.
+
+8.1 Quiz yaratish
+API
+POST /category-quizzes/
+Kim chaqiradi
+
+teacher
+
+admin
+
+Request body
+{
+  "title": "Algebra Quiz",
+  "category": 3,
+  "teacher": 8,
+  "is_blocked": false,
+  "access_mode": "selected",
+  "available_from": "2026-03-01T09:00:00Z",
+  "available_until": "2026-03-02T09:00:00Z",
+  "pass_percent": 60,
+  "time_limit_minutes": 20,
+  "questions_count": 10,
+  "max_attempts_per_user": 1
+}
+Muhim
+
+Teacher create qilsa teacher field backendda avtomatik current teacher bo‘ladi
+
+Admin create qilsa teacher ni yuborishi mumkin
+
+Admin teacher=null ham qoldirishi mumkin, lekin amalda tavsiya etilmaydi
+
+Validation qoidalari
+
+Frontend form validationda mirror qilish tavsiya qilinadi:
+
+available_until > available_from
+
+pass_percent → 1..100
+
+questions_count > 0
+
+time_limit_minutes > 0
+
+max_attempts_per_user >= 1
+
+Create success response
+
+DRF odatda created objectni qaytaradi. Bu serializer CategoryQuizWriteSerializer, ya’ni response ham write shape bo‘lishi mumkin.
+
+Amalda frontend create dan keyin:
+
+responsedagi id ni oladi
+
+savol qo‘shish sahifasiga o‘tadi
+
+8.2 Quiz update
+API
+PATCH /category-quizzes/{id}/
+Body misol
+{
+  "title": "Algebra Quiz - Final",
+  "pass_percent": 70,
+  "time_limit_minutes": 25,
+  "is_blocked": false
+}
+Qoidalar
+
+Teacher:
+
+faqat o‘z quizini update qiladi
+
+boshqa teacherga o‘zgartira olmaydi
+
+Admin:
+
+hammasini update qiladi
+
+8.3 Quiz delete
+API
+DELETE /category-quizzes/{id}/
+Kim
+
+teacher: faqat o‘z quizi
+
+admin: hammasi
+
+9. Savollarni boshqarish
+
+Student savol CRUD qilmaydi.
+Savol CRUD teacher/admin uchun.
+
+9.1 Savollar ro‘yxati
+API
+GET /category-quiz-questions/?quiz=12
+
+yoki:
+
+GET /category-quiz-questions/?quiz_id=12
+Response
+[
+  {
+    "id": 101,
+    "quiz": 12,
+    "question": "2 + 2 nechchi?",
+    "option1": "3",
+    "option2": "4",
+    "option3": "5",
+    "option4": "6",
+    "correct_answer": "2",
+    "created_at": "2026-02-28T11:00:00Z"
+  }
+]
+9.2 Savol qo‘shish
+API
+POST /category-quiz-questions/
+Request body
+{
+  "quiz": 12,
+  "question": "2 + 2 nechchi?",
+  "option1": "3",
+  "option2": "4",
+  "option3": "5",
+  "option4": "6",
+  "correct_answer": "2"
+}
+Validation tavsiya
+
+Frontend:
+
+question max 600
+
+options max 255
+
+correct_answer faqat "1", "2", "3", "4"
+
+Muhim
+
+Teacher faqat o‘z quiziga savol qo‘sha oladi.
+
+9.3 Savol update
+API
+PATCH /category-quiz-questions/{id}/
+Request body
+{
+  "question": "3 + 3 nechchi?",
+  "option1": "5",
+  "option2": "6",
+  "option3": "7",
+  "option4": "8",
+  "correct_answer": "2"
+}
+9.4 Savol delete
+API
+DELETE /category-quiz-questions/{id}/
+9.5 Frontend management flow
+
+Quiz create qilgandan keyin:
+
+savollar listini ko‘rsating
+
+add question form
+
+edit modal/page
+
+delete action
+
+Muhim
+
+Quiz questions_count=10 bo‘lsa ham, bankda 10 tadan kam savol bo‘lishi mumkin.
+Backend yiqilmaydi, lekin startda kamroq savol qaytaradi.
+
+Shuning uchun admin panelda alohida ko‘rsating:
+
+questions_count — target
+
+actual_questions_count — real bank soni
+
+Buni olish uchun frontend savollar list countidan foydalanishi mumkin.
+
+10. Grant boshqaruvi
+
+Bu eng muhim management qism.
+
+10.1 Qachon grant kerak?
+public quizda
+
+Grant optional:
+
+deny qilish uchun
+
+attempts override qilish uchun
+
+selected quizda
+
+Grant deyarli shart:
+
+grant bo‘lmasa student kira olmaydi
+
+10.2 Grant berish uchun ishlatiladigan asosiy endpoint
+API
+POST /category-quizzes/{id}/grant/
+Muhim
+
+Frontend create/update uchun asosan shu endpointdan foydalansin.
+
+Nega?
+Chunki /category-quiz-grants/ serializerida user va group read-only holatda berilgan. Shu sabab create target berish uchun custom grant action ishonchliroq.
+
+10.3 Userga grant berish
+Request
+{
+  "user_id": 17,
+  "is_enabled": true,
+  "max_attempts": 3
+}
+Response
+{
+  "success": true,
+  "grant": {
+    "id": 77,
+    "quiz": 12,
+    "user": {
+      "id": 17,
+      "hemis_id": "S123",
+      "first_name": "Ahmad",
+      "last_name": "Karimov",
+      "role": "student"
+    },
+    "group": null,
+    "is_enabled": true,
+    "max_attempts": 3,
+    "created_by": 8,
+    "created_at": "2026-02-28T12:00:00Z",
+    "updated_at": "2026-02-28T12:00:00Z"
+  },
+  "attempts_used": 1,
+  "max_attempts": 3,
+  "remaining_attempts": 2
+}
+10.4 Groupga grant berish
+Request
+{
+  "group_id": 5,
+  "is_enabled": true,
+  "max_attempts": 2
+}
+Response
+{
+  "success": true,
+  "grant": {
+    "id": 78,
+    "quiz": 12,
+    "user": null,
+    "group": {
+      "id": 5,
+      "name": "101-guruh"
+    },
+    "is_enabled": true,
+    "max_attempts": 2,
+    "created_by": 8,
+    "created_at": "2026-02-28T12:05:00Z",
+    "updated_at": "2026-02-28T12:05:00Z"
+  }
+}
+10.5 Grantni disable qilish
+Request
+{
+  "user_id": 17,
+  "is_enabled": false
+}
+
+Bu:
+
+public quizda deny bo‘lishi mumkin
+
+selected quizda access yopadi
+
+10.6 Qo‘shimcha attempts berish
+Request
+{
+  "user_id": 17,
+  "add_attempts": 1
+}
+Qanday ishlaydi
+
+Agar user uchun grant.max_attempts bo‘lmasa:
+
+quizning default max_attempts_per_user dan boshlaydi
+
+ustiga add_attempts qo‘shadi
+
+Misol:
+
+default = 1
+
+add_attempts = 1
+
+natija = 2
+
+Response
+{
+  "success": true,
+  "grant": {
+    "id": 77,
+    "quiz": 12,
+    "user": {
+      "id": 17,
+      "hemis_id": "S123",
+      "first_name": "Ahmad",
+      "last_name": "Karimov",
+      "role": "student"
+    },
+    "group": null,
+    "is_enabled": true,
+    "max_attempts": 2,
+    "created_by": 8,
+    "created_at": "2026-02-28T12:00:00Z",
+    "updated_at": "2026-02-28T12:10:00Z"
+  },
+  "attempts_used": 1,
+  "max_attempts": 2,
+  "remaining_attempts": 1
+}
+10.7 Validation
+
+Bir requestda:
+
+faqat user_id
+
+yoki faqat group_id
+
+Ikalasi birga bo‘lmaydi.
+
+Xato holat:
+
+{
+  "detail": "Faqat user_id yoki group_id dan bittasini yuboring."
+}
+10.8 Mavjud grantlar ro‘yxati
+API
+GET /category-quiz-grants/?quiz=12
+Response
+[
+  {
+    "id": 77,
+    "quiz": 12,
+    "user": {
+      "id": 17,
+      "hemis_id": "S123",
+      "first_name": "Ahmad",
+      "last_name": "Karimov",
+      "role": "student"
+    },
+    "group": null,
+    "is_enabled": true,
+    "max_attempts": 3,
+    "created_by": 8,
+    "created_at": "2026-02-28T12:00:00Z",
+    "updated_at": "2026-02-28T12:00:00Z"
+  }
+]
+Frontend nima qiladi
+
+grants table
+
+filter by quiz
+
+user grants
+
+group grants
+
+edit/disable via custom /grant/ endpoint
+
+11. Dashboard va monitoring
+11.1 Quiz dashboard
+API
+GET /category-quizzes/{id}/dashboard/
+Response
+{
+  "quiz": {
+    "id": 12,
+    "title": "Algebra Quiz",
+    "category_id": 3,
+    "teacher_id": 8,
+    "access_mode": "selected",
+    "is_blocked": false,
+    "available_from": "2026-03-01T09:00:00Z",
+    "available_until": "2026-03-02T09:00:00Z",
+    "pass_percent": 60,
+    "time_limit_minutes": 20,
+    "questions_count": 10,
+    "max_attempts_per_user": 1
+  },
+  "stats": {
+    "total_attempts": 20,
+    "unique_students": 15,
+    "avg_percent": 67.5,
+    "best_percent": 100.0,
+    "pass_rate": 55.0
+  },
+  "groups": [
+    {
+      "group_id": 5,
+      "group_name": "101-guruh",
+      "attempts_count": 10,
+      "students_count": 8,
+      "avg_percent": 72.25,
+      "best_percent": 100.0,
+      "pass_rate": 60.0
+    }
+  ]
+}
+Frontend nima qiladi
+
+summary cards
+
+charts
+
+group breakdown table
+
+11.2 Attempts list
+API
+GET /category-quizzes/{id}/attempts/
+Filterlar
+GET /category-quizzes/{id}/attempts/?user_id=17
+GET /category-quizzes/{id}/attempts/?group_id=5
+Response
+{
+  "quiz_id": 12,
+  "count": 2,
+  "results": [
+    {
+      "id": 55,
+      "user": {
+        "id": 17,
+        "hemis_id": "S123",
+        "first_name": "Ahmad",
+        "last_name": "Karimov",
+        "group": {
+          "id": 5,
+          "name": "101-guruh"
+        }
+      },
+      "total_questions": 10,
+      "correct_answers": 8,
+      "percent": 80.0,
+      "is_passed": true,
+      "time_exceeded": false,
+      "started_at": "2026-03-01T09:00:00Z",
+      "finished_at": "2026-03-01T09:15:20Z",
+      "created_at": "2026-03-01T09:15:20Z"
+    }
+  ]
+}
+Frontend ishlatishi
+
+attempts page
+
+search by user
+
+filter by group
+
+export table
+
+11.3 User history
+API
+GET /category-quizzes/{id}/user_history/?user_id=17
+Response
+{
+  "quiz_id": 12,
+  "user": {
+    "id": 17,
+    "hemis_id": "S123",
+    "first_name": "Ahmad",
+    "last_name": "Karimov",
+    "group": {
+      "id": 5,
+      "name": "101-guruh"
+    }
+  },
+  "stats": {
+    "attempts_count": 2,
+    "avg_percent": 75.0,
+    "best_percent": 80.0,
+    "pass_rate": 50.0
+  },
+  "attempts": [
+    {
+      "id": 55,
+      "user": {
+        "id": 17,
+        "hemis_id": "S123",
+        "first_name": "Ahmad",
+        "last_name": "Karimov",
+        "group": {
+          "id": 5,
+          "name": "101-guruh"
+        }
+      },
+      "total_questions": 10,
+      "correct_answers": 8,
+      "percent": 80.0,
+      "is_passed": true,
+      "time_exceeded": false,
+      "started_at": "2026-03-01T09:00:00Z",
+      "finished_at": "2026-03-01T09:15:20Z",
+      "created_at": "2026-03-01T09:15:20Z"
+    }
+  ]
+}
+11.4 Admin dashboard
+API
+GET /category-quizzes/admin_dashboard/
+Filterlar
+GET /category-quizzes/admin_dashboard/?teacher_id=8
+GET /category-quizzes/admin_dashboard/?category_id=3
+Response
+{
+  "count": 1,
+  "results": [
+    {
+      "quiz": {
+        "id": 12,
+        "title": "Algebra Quiz",
+        "category": {
+          "id": 3,
+          "title": "Algebra"
+        },
+        "teacher": {
+          "id": 8,
+          "hemis_id": "T12345",
+          "first_name": "Ali",
+          "last_name": "Valiyev"
+        },
+        "access_mode": "selected",
+        "is_blocked": false,
+        "available_from": "2026-03-01T09:00:00Z",
+        "available_until": "2026-03-02T09:00:00Z"
+      },
+      "stats": {
+        "total_attempts": 20,
+        "unique_students": 15,
+        "avg_percent": 67.5,
+        "best_percent": 100.0,
+        "pass_rate": 55.0
+      }
+    }
+  ]
+}
+12. Frontend uchun tavsiya etilgan page flow
+
+Quyidagi flow eng to‘g‘ri.
+
+12.1 Student UI flow
+Page 1 — Quiz list
+
+Ko‘rsatish:
+
+title
+
+category
+
+teacher
+
+time limit
+
+pass percent
+
+remaining attempts
+
+start status
+
+Action:
+
+GET /category-quizzes/
+
+Page 2 — Quiz intro/detail
+
+Ko‘rsatish:
+
+full info
+
+rules
+
+time limit
+
+attempts
+
+availability
+
+Action:
+
+GET /category-quizzes/{id}/
+
+Tugma:
+
+Start
+
+Page 3 — Active test page
+
+Action:
+
+GET /category-quizzes/{id}/start/
+
+Ko‘rsatish:
+
+savollar
+
+options
+
+question navigator
+
+countdown timer
+
+submit button
+
+Local state:
+
+selected answers
+
+started_at
+
+remaining time
+
+Muhim:
+
+answersni localStorage/sessionStorage da saqlash tavsiya
+
+Page 4 — Result page
+
+Action:
+
+POST /category-quizzes/{id}/submit/
+
+Ko‘rsatish:
+
+percent
+
+passed/failed
+
+time exceeded
+
+remaining attempts
+
+best percent
+
+Page 5 — My attempts
+
+Action:
+
+GET /category-quizzes/{id}/my_attempts/
+
+Ko‘rsatish:
+
+history list
+
+previous results
+
+12.2 Teacher/Admin UI flow
+Page 1 — Quiz list
+
+Action:
+
+GET /category-quizzes/
+
+Page 2 — Create/Edit quiz
+
+Actions:
+
+POST /category-quizzes/
+
+PATCH /category-quizzes/{id}/
+
+Page 3 — Question management
+
+Actions:
+
+GET /category-quiz-questions/?quiz={id}
+
+POST /category-quiz-questions/
+
+PATCH /category-quiz-questions/{questionId}/
+
+DELETE /category-quiz-questions/{questionId}/
+
+Page 4 — Grant management
+
+Actions:
+
+GET /category-quiz-grants/?quiz={id}
+
+POST /category-quizzes/{id}/grant/
+
+Page 5 — Dashboard
+
+Action:
+
+GET /category-quizzes/{id}/dashboard/
+
+Page 6 — Attempts
+
+Action:
+
+GET /category-quizzes/{id}/attempts/
+
+Page 7 — User history
+
+Action:
+
+GET /category-quizzes/{id}/user_history/?user_id={userId}
+
+Page 8 — Admin global dashboard
+
+Action:
+
+GET /category-quizzes/admin_dashboard/
+
+13. Frontend state management tavsiyasi
+
+Minimal state shunday bo‘lsa qulay:
+
+{
+  "quizList": [],
+  "currentQuiz": null,
+  "currentSession": {
+    "quizId": null,
+    "startedAt": null,
+    "timeLimitMinutes": null,
+    "questions": [],
+    "answers": {}
+  },
+  "result": null
+}
+
+answers misoli:
+
+{
+  "101": "2",
+  "102": "4"
+}
+
+Submit qilishdan oldin shu state quyidagi arrayga aylantiriladi:
+
+{
+  "answers": [
+    { "question_id": 101, "answer": "2" },
+    { "question_id": 102, "answer": "4" }
+  ]
+}
+14. TypeScript interface tavsiyasi
+
+Agar frontend TypeScript bo‘lsa, mana shu shape juda qulay.
+
+type AccessMode = "public" | "selected";
+
+interface SimpleCategory {
+  id: number;
+  title: string;
+}
+
+interface SimpleTeacher {
+  id: number;
+  hemis_id: string | null;
+  first_name: string;
+  last_name: string;
+  role: string;
+}
+
+interface SimpleGroup {
+  id: number;
+  name: string;
+}
+
+interface CategoryQuiz {
+  id: number;
+  title: string;
+  category: SimpleCategory;
+  teacher: SimpleTeacher | null;
+  is_blocked: boolean;
+  access_mode: AccessMode;
+  available_from: string | null;
+  available_until: string | null;
+  pass_percent: number;
+  time_limit_minutes: number;
+  questions_count: number;
+  attempts_used: number;
+  max_attempts: number;
+  remaining_attempts: number;
+  can_start: boolean;
+  blocked_reason: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface QuizQuestionPublic {
+  id: number;
+  question: string;
+  options: {
+    value: "1" | "2" | "3" | "4";
+    text: string;
+  }[];
+}
+
+interface StartQuizResponse {
+  quiz: {
+    id: number;
+    title: string;
+    pass_percent: number;
+    time_limit_minutes: number;
+    questions_count: number;
+  };
+  session: {
+    started_at: string;
+  };
+  questions: QuizQuestionPublic[];
+}
+
+interface SubmitPayload {
+  answers: {
+    question_id: number;
+    answer: "1" | "2" | "3" | "4";
+  }[];
+}
+
+interface AttemptUser {
+  id: number;
+  hemis_id: string | null;
+  first_name: string;
+  last_name: string;
+  group: SimpleGroup | null;
+}
+
+interface CategoryQuizAttempt {
+  id: number;
+  user: AttemptUser;
+  total_questions: number;
+  correct_answers: number;
+  percent: number;
+  is_passed: boolean;
+  time_exceeded: boolean;
+  started_at: string | null;
+  finished_at: string | null;
+  created_at: string;
+}
+
+interface SubmitResponse {
+  success: true;
+  attempt: CategoryQuizAttempt;
+  best_percent: number;
+  remaining_attempts: number | null;
+}
+15. Xatoliklar va edge case lar
+
+Bu bo‘lim frontendchi uchun juda muhim.
+
+15.1 questions_count ga emas, real questions.length ga tayaning
+
+Backend startda:
+
+questions_count=10
+
+lekin bankda 6 ta savol bo‘lsa
+
+faqat 6 ta savol qaytaradi.
+
+Shuning uchun:
+
+progress bar
+
+total questions
+
+question navigator
+
+hammasi start response ichidagi questions.length ga asoslangan bo‘lsin.
+
+15.2 Refreshda active session qaytadi, lekin answers qaytmaydi
+
+Bu eng muhim frontend masala.
+
+Backend:
+
+sessionni saqlaydi
+
+savollarni saqlaydi
+
+answerlarni saqlamaydi
+
+Demak frontend o‘zi saqlashi shart.
+
+15.3 Correct answer frontendga berilmaydi
+
+Studentga:
+
+start response da correct_answer yo‘q
+
+submit response da ham per-question review yo‘q
+
+Demak hozirgi backend bilan:
+
+“qaysi savolga nima xato qildi” review page qilib bo‘lmaydi
+
+“to‘g‘ri answerlarni chiqarish” ham qilib bo‘lmaydi
+
+Agar shunday feature kerak bo‘lsa, backendni kengaytirish kerak.
+
+15.4 Active sessionni cancel/reset qilish endpointi yo‘q
+
+Bu kodda:
+
+“cancel test”
+
+“reset session”
+
+“finish later”
+
+degani yo‘q.
+
+Agar user start qilib chiqib ketsa:
+
+session qoladi
+
+keyingi startda shu qaytadi
+
+timer esa eski started_at ga bog‘liq
+
+15.5 Timer tugasa frontend darhol choralar ko‘rsin
+
+Backend submitda time_exceeded=true qilib qo‘yadi.
+
+Frontend qilishi kerak:
+
+timer 0 bo‘lsa auto-submit
+
+yoki savollarni disable qilish
+
+yoki “vaqt tugadi, submit qilinadi” flow
+
+15.6 available_until o‘tib ketsa
+
+Agar user sahifada ochiq turgan bo‘lsa va deadline o‘tib qolsa:
+
+submit vaqtida time_exceeded=true bo‘lishi mumkin
+
+Agar refresh qilsa:
+
+start endi ishlamasligi mumkin
+
+Shuning uchun countdown nafaqat session limit, balki umumiy deadlinega ham bog‘langan bo‘lsa yaxshi.
+
+15.7 Qarama-qarshi grantlardan qoching
+
+Masalan:
+
+user grant enabled
+
+group grant disabled
+
+bunday ziddiyatli holatlar UI va accessda chalkashlik berishi mumkin.
+
+Admin panelda operatsion qoida sifatida:
+
+bitta user uchun qarama-qarshi grant qo‘ymaslik tavsiya
+
+15.8 grant endpointda JSON bo‘lishi shartga yaqin
+
+Sababi kodda:
+
+grant_obj.is_enabled = bool(request.data.get("is_enabled"))
+
+Agar siz string "false" yuborsangiz, Python’da bool("false") == True.
+
+Shuning uchun:
+
+false ni haqiqiy JSON boolean yuboring
+
+To‘g‘ri:
+
+{ "is_enabled": false }
+
+Noto‘g‘ri:
+
+{ "is_enabled": "false" }
+16. To‘liq end-to-end misol
+
+Quyida real ssenariy.
+
+16.1 Admin quiz yaratdi
+Request
+POST /category-quizzes/
+{
+  "title": "Algebra Final",
+  "category": 3,
+  "teacher": 8,
+  "is_blocked": false,
+  "access_mode": "selected",
+  "available_from": "2026-03-01T09:00:00Z",
+  "available_until": "2026-03-01T18:00:00Z",
+  "pass_percent": 60,
+  "time_limit_minutes": 20,
+  "questions_count": 10,
+  "max_attempts_per_user": 1
+}
+16.2 Teacher 15 ta savol qo‘shdi
+Request
+POST /category-quiz-questions/
+{
+  "quiz": 12,
+  "question": "5 + 5 nechchi?",
+  "option1": "9",
+  "option2": "10",
+  "option3": "11",
+  "option4": "12",
+  "correct_answer": "2"
+}
+16.3 101-guruhga grant berildi
+Request
+POST /category-quizzes/12/grant/
+{
+  "group_id": 5,
+  "is_enabled": true,
+  "max_attempts": 2
+}
+16.4 Student quiz listga kirdi
+Request
+GET /category-quizzes/
+Response ichida
+{
+  "id": 12,
+  "title": "Algebra Final",
+  "can_start": true,
+  "remaining_attempts": 2
+}
+
+Frontend:
+
+Start button ko‘rsatadi
+
+16.5 Student Start bosdi
+Request
+GET /category-quizzes/12/start/
+Response
+
+session.started_at
+
+random 10 ta savol
+
+Frontend:
+
+timer boshlaydi
+
+questions render qiladi
+
+answers state ochadi
+
+16.6 Student javoblarni belgiladi
+
+Local state:
+
+{
+  "101": "2",
+  "102": "1",
+  "103": "4"
+}
+
+Submit oldidan payloadga aylantiriladi:
+
+{
+  "answers": [
+    { "question_id": 101, "answer": "2" },
+    { "question_id": 102, "answer": "1" },
+    { "question_id": 103, "answer": "4" }
+  ]
+}
+16.7 Student submit qildi
+Request
+POST /category-quizzes/12/submit/
+{
+  "answers": [
+    { "question_id": 101, "answer": "2" },
+    { "question_id": 102, "answer": "1" },
+    { "question_id": 103, "answer": "4" }
+  ]
+}
+Response
+{
+  "success": true,
+  "attempt": {
+    "id": 55,
+    "user": {
+      "id": 17,
+      "hemis_id": "S123",
+      "first_name": "Ahmad",
+      "last_name": "Karimov",
+      "group": {
+        "id": 5,
+        "name": "101-guruh"
+      }
+    },
+    "total_questions": 10,
+    "correct_answers": 8,
+    "percent": 80.0,
+    "is_passed": true,
+    "time_exceeded": false,
+    "started_at": "2026-03-01T09:00:00Z",
+    "finished_at": "2026-03-01T09:14:20Z",
+    "created_at": "2026-03-01T09:14:20Z"
+  },
+  "best_percent": 80.0,
+  "remaining_attempts": 1
+}
+
+Frontend:
+
+result page
+
+clear localStorage answers
+
+optionally redirect to attempts/history
+
+16.8 Teacher attemptsni ko‘rdi
+Request
+GET /category-quizzes/12/attempts/
+
+Frontend:
+
+table
+
+filter by group/user
+
+16.9 Teacher userga yana 1 attempt berdi
+Request
+POST /category-quizzes/12/grant/
+{
+  "user_id": 17,
+  "add_attempts": 1
+}
+Response
+{
+  "success": true,
+  "grant": {
+    "id": 99,
+    "quiz": 12,
+    "user": {
+      "id": 17,
+      "hemis_id": "S123",
+      "first_name": "Ahmad",
+      "last_name": "Karimov",
+      "role": "student"
+    },
+    "group": null,
+    "is_enabled": true,
+    "max_attempts": 3,
+    "created_by": 8,
+    "created_at": "2026-03-01T09:20:00Z",
+    "updated_at": "2026-03-01T09:20:00Z"
+  },
+  "attempts_used": 1,
+  "max_attempts": 3,
+  "remaining_attempts": 2
+}
+17. Frontend uchun eng muhim qisqa qoidalar
+
+GET /start/ ni faqat Start bosilganda chaqiring.
+
+can_start va blocked_reason ni backenddan oling, frontendda qayta hisoblamang.
+
+Timer started_at bo‘yicha ishlasin.
+
+Answersni localStorage/sessionStorage da saqlang.
+
+Submit payload faqat { question_id, answer }[] formatida bo‘lsin.
+
+answer faqat "1" | "2" | "3" | "4".
+
+grant uchun faqat JSON body yuboring.
+
+questions.length ni real savollar soni deb oling.
+
+Resultdan keyin local answersni tozalang.
+
+Hozirgi backend bilan per-question review page qilib bo‘lmaydi.
+
+18. Tavsiya etilgan endpoint ro‘yxati — qisqa cheat sheet
+Student
+GET    /category-quizzes/
+GET    /category-quizzes/{id}/
+GET    /category-quizzes/{id}/start/
+POST   /category-quizzes/{id}/submit/
+GET    /category-quizzes/{id}/my_attempts/
+Teacher/Admin
+POST   /category-quizzes/
+PATCH  /category-quizzes/{id}/
+DELETE /category-quizzes/{id}/
+
+GET    /category-quiz-questions/?quiz={id}
+POST   /category-quiz-questions/
+PATCH  /category-quiz-questions/{questionId}/
+DELETE /category-quiz-questions/{questionId}/
+
+POST   /category-quizzes/{id}/grant/
+GET    /category-quiz-grants/?quiz={id}
+
+GET    /category-quizzes/{id}/dashboard/
+GET    /category-quizzes/{id}/attempts/
+GET    /category-quizzes/{id}/user_history/?user_id={userId}
+Admin only
+GET    /category-quizzes/admin_dashboard/
+19. Nima yetishmayapti — frontend bilib yursin
+
+Siz yuborgan backendga qarab, frontendchi bilishi kerak bo‘lgan cheklovlar:
+
+active sessiondagi partial answers backendda saqlanmaydi
+
+per-question result review yo‘q
+
+correct answers studentga qaytarilmaydi
+
+session cancel/reset endpoint yo‘q
+
+start GET bo‘lsa ham session yaratadi
+
+contradictory grantlardan qochish kerak
+
+20. Yakuniy xulosa
+
+Bu modulning to‘liq ishlash tartibi:
+
+Admin/Teacher quiz yaratadi
+
+Savollar qo‘shadi
+
+Kerak bo‘lsa grant beradi
+
+Student quiz listni ochadi
+
+Backend studentga ruxsatli quizlarni beradi
+
+Student Start bosadi
+
+Backend session ochadi va random savollar beradi
+
+Frontend timer va answers state bilan testni ishlatadi
+
+Student submit qiladi
+
+Backend tekshiradi, foiz hisoblaydi, result yaratadi
+
+Frontend natijani ko‘rsatadi
+
+Teacher/Admin dashboard va attempts orqali monitoring qiladi
+
+Kerak bo‘lsa grant bilan qayta attempt beradi

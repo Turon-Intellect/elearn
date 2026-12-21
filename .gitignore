@@ -1,0 +1,48 @@
+# Secrets and operational configuration
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+*.p12
+*.pfx
+# Databases, backups and runtime/private files
+*.sqlite*
+*.db
+*.sql
+*.dump
+*.bak
+media/
+backup/
+backups/
+**/storage/**
+!**/storage/
+!**/storage/.gitkeep
+staticfiles/
+# Generated dependencies and build output
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+node_modules/
+.next/
+dist/
+dist-ssr/
+build/
+output/
+tmp/
+*.log
+*.onnx
+*.download
+*.save
+*.swp
+*.tmp
+*.exe
+# Local tools and editor files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini

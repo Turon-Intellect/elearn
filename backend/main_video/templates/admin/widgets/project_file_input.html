@@ -1,0 +1,17 @@
+<div class="project-file-widget" data-admin-file-widget data-cleared="{% if widget.clear_checked %}true{% else %}false{% endif %}">
+  {% if widget.is_initial %}
+    <div class="project-file-current">
+      <span>Joriy fayl:</span>
+      <a href="{{ widget.value.url }}" target="_blank" rel="noopener">{{ widget.value }}</a>
+      {% if not widget.required %}
+        <input type="checkbox" class="project-file-clear" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}" hidden{% if widget.attrs.disabled %} disabled{% endif %}{% if widget.clear_checked %} checked{% endif %}>
+        <button type="button" class="project-file-remove" data-admin-file-remove aria-pressed="{% if widget.clear_checked %}true{% else %}false{% endif %}"{% if widget.attrs.disabled %} disabled{% endif %}>{% if widget.clear_checked %}O‘chirishni bekor qilish{% else %}Faylni o‘chirish{% endif %}</button>
+      {% endif %}
+    </div>
+  {% endif %}
+  <div class="project-file-select">
+    <label for="{{ widget.attrs.id }}">{% if widget.is_initial %}Yangi fayl:{% else %}Fayl yuklash:{% endif %}</label>
+    <input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
+  </div>
+  <p class="project-file-status" role="status" aria-live="polite">{% if widget.clear_checked %}Fayl Save bosilganda o‘chiriladi.{% endif %}</p>
+</div>

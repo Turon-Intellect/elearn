@@ -1,0 +1,13 @@
+.project-file-widget { max-width: 100%; }
+.project-file-current, .project-file-select { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.project-file-current > a { overflow-wrap: anywhere; min-width: 0; }
+.project-file-select label { margin: 0; font-weight: normal; }
+.project-file-select input[type="file"] { max-width: 100%; }
+.project-file-widget .project-file-remove { border: 1px solid #c93443; border-radius: 5px; padding: 6px 12px; color: #b32332; background: #fff; font-size: 13px; cursor: pointer; flex-shrink: 0; }
+.project-file-widget .project-file-remove:hover { background: #fff0f1; }
+.project-file-widget .project-file-remove:focus-visible { outline: 2px solid #007bff; outline-offset: 2px; }
+.project-file-widget .project-file-remove:disabled { opacity: .5; cursor: default; }
+.project-file-widget[data-cleared="true"] .project-file-current > a { opacity: .55; text-decoration: line-through; }
+.project-file-widget[data-cleared="true"] .project-file-remove { color: #495057; border-color: #6c757d; }
+.project-file-status { margin: 0; color: #b32332; font-size: 12px; }
+.project-file-status:empty { display: none; }
